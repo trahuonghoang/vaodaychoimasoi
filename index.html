@@ -38,7 +38,7 @@ button{min-height:44px;touch-action:manipulation;-webkit-tap-highlight-color:tra
 const $=s=>document.querySelector(s),esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const RO={wolf:['🐺','Ma Sói','Phe Sói. Mỗi đêm cả bầy cùng chọn 1 người để cắn. Sói biết mặt nhau và được nói chuyện riêng ban đêm.'],
 vil:['🧑‍🌾','Dân Làng','Không có kỹ năng. Nghe, suy luận và bỏ phiếu để tìm ra Sói.'],
-seer:['🔮','Tiên Tri','Mỗi đêm soi 1 người, biết ngay người đó có phải Sói không.'],
+seer:['🔮','Tiên Tri','Mỗi đêm soi 1 người, chỉ biết người đó thuộc phe Dân hay phe Sói (không biết là vai gì).'],
 guard:['🛡️','Bảo Vệ','Mỗi đêm che chắn 1 người (được tự bảo vệ). Người đó không chết vì Sói cắn đêm ấy.'],
 witch:['🧪','Phù Thủy','Có 1 bình cứu và 1 bình độc, mỗi bình dùng 1 lần cả ván. Đêm nào cũng biết Sói đang nhắm ai. Cứu người đó hoặc đầu độc ai tùy ý.'],
 hunter:['🏹','Thợ Săn','Khi chết (bị cắn, đầu độc hay treo cổ), được bắn chết ngay 1 người tùy chọn.'],
@@ -96,7 +96,7 @@ function handle(f,m){const p=S.pl[f];if(!p)return;const A=m.a||{};
  }else if(m.t==='act'&&p.alive&&S.phase==='night'){const r=p.role,a={rd:S.rd,k:r};
   if(r==='wolf'&&ok(A.target)&&S.pl[A.target].role!=='wolf'){a.tg=A.target;S.acts[f]=a}
   else if(r==='guard'&&ok(A.target)){a.tg=A.target;S.acts[f]=a}
-  else if(r==='seer'&&ok(A.target)&&A.target!==f){a.tg=A.target;S.acts[f]=a;const t=S.pl[A.target];(S.hist[f]=S.hist[f]||{})[S.rd]='🔮 '+t.name+(t.role==='wolf'||t.role==='lycan'?': LÀ SÓI!':': không phải Sói.')}
+  else if(r==='seer'&&ok(A.target)&&A.target!==f&&!(S.acts[f]&&S.acts[f].rd===S.rd)){a.tg=A.target;S.acts[f]=a;const t=S.pl[A.target];(S.hist[f]=S.hist[f]||{})[S.rd]='🔮 '+t.name+(t.role==='wolf'||t.role==='lycan'?': 🐺 là SÓI':': 🧑‍🌾 là DÂN')}
   else if(r==='witch'){a.heal=!!A.heal&&S.pot.heal;a.poison=S.pot.poison&&ok(A.poison)?A.poison:null;S.acts[f]=a}
   else if(r==='cupid'&&!S.cupidDone&&A.l&&A.l.length===2&&A.l[0]!==A.l[1]&&ok(A.l[0])&&ok(A.l[1])){S.cupidDone=true;S.pl[A.l[0]].lover=A.l[1];S.pl[A.l[1]].lover=A.l[0];S.acts[f]=a}
  }else if(m.t==='vote'&&p.alive&&S.phase==='day'&&S.stage==='vote'&&ok(m.target))S.votes[f]={rd:S.rd,tg:m.target};
@@ -163,7 +163,7 @@ function render(){if(!v)return;const g=$('#G'),m=v.me,ph=v.phase,al=v.ps.filter(
  if(ph==='night'&&!dead){const r=m.role,done=m.mine;
   if(r==='cupid'&&v.cupid)h+=`<div class="c"><h3>Chọn 2 người để ghép đôi (${sel.length}/2)</h3>${T(al,sel,null,'cs')}<button class="p" data-d="cup" ${sel.length<2?'disabled':''}>💘 Ghép đôi</button></div>`;
   else if(r==='wolf')h+=`<div class="c"><h3>Chọn nạn nhân để cắn</h3>${T(al.filter(p=>p.role!=='wolf'),done&&done.tg,null,'tg')}<p class="mu">Đồng bọn: ${v.ps.filter(p=>p.role==='wolf'&&p.id!==myId).map(p=>esc(p.name)).join(', ')||'bạn đi một mình'}${v.mates.length?'<br>'+v.mates.map(esc).join('<br>'):''}</p></div>`;
-  else if(r==='seer')h+=`<div class="c"><h3>Chọn người để soi</h3>${T(oth,done&&done.tg,null,'tg')}</div>`;
+  else if(r==='seer')h+=`<div class="c"><h3>Chọn người để soi</h3>${done?'<p class="mu">✓ Bạn đã soi đêm nay, mỗi đêm chỉ soi được 1 người.</p>':T(oth,null,null,'tg')}</div>`;
   else if(r==='guard')h+=`<div class="c"><h3>Chọn người để bảo vệ</h3>${T(al,done&&done.tg,null,'tg')}</div>`;
   else if(r==='witch')h+=`<div class="c"><h3>Phù Thủy</h3><p>Sói đang nhắm: <b>${esc(m.victim||'chưa ai chọn')}</b></p>${m.pot.heal&&m.victim?`<button class="pl${wsel.heal?' s':''}" data-a="wh">💊 Dùng bình cứu cho ${esc(m.victim)}</button>`:''}${m.pot.poison?`<p class="mu">☠️ Bình độc (chọn 1 người hoặc bỏ qua):</p>${T(oth,wsel.poison,null,'wp')}`:''}<button class="p" data-a="wc">${done?'✓ Đã xác nhận (bấm để đổi)':'Xác nhận'}</button></div>`;
   else h+='<div class="c"><p class="mu" style="margin:0">Bạn nhắm mắt ngủ. Chờ trời sáng…</p></div>'}
